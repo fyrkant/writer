@@ -16,7 +16,7 @@ Editor + API backing my blog. Runs entirely on Cloudflare Workers.
 ```
 shared/      Post schema + HttpApi definition (used by both sides)
 worker/      Worker entry, Posts repository (D1), auth middleware
-src/         Foldkit app: main.ts (model/update/view), api.ts (typed client)
+src/         Foldkit app: model, message, update, command, subscription, view/
 migrations/  D1 SQL migrations
 e2e/         Playwright tests (API mocked with page.route)
 ```

@@ -38,9 +38,18 @@ Blog editor + API, all Effect: Effect `HttpApi` on a Cloudflare Worker, D1 stora
 - `Env.ts` — `Settings` service reading bindings from `cloudflare:workers`
 
 **Frontend (`src/`)** — Foldkit (Elm architecture):
-- `main.ts` — Model (Schema), Messages, `update`, Commands (all side effects: API calls, localStorage, `confirm()`, focus, toast timers), Subscriptions (Ctrl/Cmd+S), view
+- `main.ts` — wires the program together: `init` plus re-exports for `entry.ts`
+- `model.ts` — Model schema (`Draft`, `Toast`, statuses, `NavigationTarget`) and `initialModel`
+- `message.ts` — the `Message` union (fact-named: `Clicked*`, `Succeeded*`, `Failed*`, …)
+- `update.ts` — exhaustive `update` plus helpers (toasts, dirty-guard navigation, logout on 401)
+- `command.ts` — all side effects as Commands: API calls, localStorage, `confirm()`, focus, toast timers
+- `subscription.ts` — Ctrl/Cmd+S save shortcut
+- `draft.ts` — pure Post ⇄ Draft conversions
+- `flags.ts` — token loaded from localStorage (`blog_token`) at boot
+- `view/` — `index.ts` (layout) + `login`, `topbar`, `sidebar`, `editor`, `toast`
 - `api.ts` — `withClient(token, f)` derives a typed `HttpApiClient` from `shared/Api.ts`
-- `entry.ts` — boots the runtime; token loaded from localStorage (`blog_token`) as Flags
+- `constant.ts` — storage key, toast duration
+- `entry.ts` — boots the runtime
 - `styles.css` — all styling
 
 **Storage** — D1 database `writer` (binding `DB`); migrations in `migrations/`.
