@@ -18,8 +18,7 @@
 		{
 			"binding": "DB",
 			"database_name": "writer",
-			// Replace with the id from `wrangler d1 create writer`
-			"database_id": "00000000-0000-0000-0000-000000000000",
+			"database_id": "d582badb-6b3a-4889-a705-2d63c5ff2e09",
 			"migrations_dir": "migrations"
 		}
 	]

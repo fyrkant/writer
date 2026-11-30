@@ -36,7 +36,6 @@ API docs: http://localhost:5173/api/docs (OpenAPI at `/api/openapi.json`).
 ## First deploy
 
 ```bash
-npx wrangler d1 create writer          # copy database_id into wrangler.jsonc
 npx wrangler secret put AUTH_TOKEN
 npx wrangler secret put NETLIFY_BUILD_HOOK
 npm run deploy                          # build, apply remote migrations, deploy
