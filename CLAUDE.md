@@ -5,73 +5,46 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Commands
 
 ```bash
-npm run dev       # Start dev server with HMR (React frontend + Cloudflare Worker)
-npm run build     # TypeScript compile + Vite build
-npm run lint      # Biome
-npm run preview   # Build and preview production locally
-npm run deploy    # Build and deploy to Cloudflare Workers
-npm run cf-typegen # Generate Cloudflare types (wrangler types)
-npm test          # Run Playwright e2e tests
-npm run test:ui   # Run tests with interactive Playwright UI
-npm run test:debug # Run tests in debug mode
+npm run dev               # Vite dev server: Foldkit frontend + Worker (local D1)
+npm run build             # Typecheck + Vite build
+npm run typecheck         # tsc -b (app, worker, tooling projects)
+npm run lint              # Biome
+npm run deploy            # Build, apply remote D1 migrations, wrangler deploy
+npm run db:migrate:local  # Apply D1 migrations locally (needed before first `dev`)
+npm run cf-typegen        # Regenerate worker-configuration.d.ts after wrangler.jsonc changes
+npm test                  # Playwright e2e tests
 ```
 
 ## Testing
 
-**Always run `npm test` to validate changes before committing.**
+**Always run `npm run typecheck`, `npm run lint` and `npm test` to validate changes before committing.**
 
-E2e tests live in `e2e/` and use Playwright with `page.route()` to mock all API calls — no real KV or auth token needed.
+E2e tests live in `e2e/` and use Playwright with `page.route()` to mock all API calls — no real D1 or auth token needed. Note: later `page.route()` registrations take precedence, so register per-test overrides *after* `setupApiRoutes()`.
 
-```
-e2e/
-  fixtures/
-    api.ts    # makePost() factory + setupApiRoutes(page, opts) for mocking endpoints
-    auth.ts   # loginAs(page) — injects token into localStorage before navigation
-  tests/
-    login.spec.ts        # Auth flow, error state, token persistence
-    sidebar.spec.ts      # Post list, counts, tags, active highlight, loading
-    editor.spec.ts       # All fields, new/existing post, Ctrl+S, save states
-    delete.spec.ts       # Confirmation dialog, cancel, success/error
-    dirty.spec.ts        # Unsaved-changes guard on post switch and new post
-    toast.spec.ts        # Success/error toasts, auto-hide
-    auth-persist.spec.ts # Reload persistence, logout, 401 clears token
-    build.spec.ts        # Build button, status transitions, error handling
-```
-
-First-time setup (installs Chromium browser):
-```bash
-npx playwright install chromium
-```
-
-CI runs automatically on push/PR via `.github/workflows/e2e.yml`.
+If the installed Playwright can't find its browser, point it at an existing Chromium with `PW_CHROMIUM_PATH=/path/to/chrome npm test`.
 
 ## Architecture
 
-Blog editor app with React frontend and Hono API backend on Cloudflare Workers.
+Blog editor + API, all Effect: Effect `HttpApi` on a Cloudflare Worker, D1 storage, Foldkit frontend.
 
-**Frontend (`src/`):**
-- React 19 + TypeScript
-- Entry: `src/main.tsx` → `src/App.tsx`
-- Components: `Login`, `Sidebar`, `Editor`, `Toast`
-- Types: `src/types.ts` (Post, PostInput)
-- API client: `src/api.ts`
+**Shared (`shared/`)** — single source of truth for the wire contract:
+- `Post.ts` — `Post`, `PostInput`, `PostId` (branded), `Layout` schemas
+- `Api.ts` — `HttpApi` with `public` group (list/get) and `admin` group (auth, CRUD, build) guarded by the `Authorization` bearer middleware; tagged errors carry HTTP status
 
-**Worker (`worker/index.ts`):**
-- Hono app with REST API for posts
-- KV storage via `POSTS` namespace
-- Bearer token auth for write operations
+**Worker (`worker/`)**:
+- `index.ts` — builds handler layers, serves via `HttpRouter.toWebHandler`; also `/api/docs` (Scalar) and `/api/openapi.json`
+- `Posts.ts` — `Posts` service over `SqlClient` (D1). Tags stored as JSON text. Columns snake_case, mapped to camelCase by the D1 client transforms
+- `Authorization.ts` — constant-time bearer token check against `AUTH_TOKEN`
+- `Env.ts` — `Settings` service reading bindings from `cloudflare:workers`
 
-**API Endpoints:**
-- `GET /api/posts` - list all posts (public)
-- `GET /api/posts/:id` - get single post (public)
-- `POST /api/posts` - create post (auth required)
-- `PUT /api/posts/:id` - update post (auth required)
-- `DELETE /api/posts/:id` - delete post (auth required)
+**Frontend (`src/`)** — Foldkit (Elm architecture):
+- `main.ts` — Model (Schema), Messages, `update`, Commands (all side effects: API calls, localStorage, `confirm()`, focus, toast timers), Subscriptions (Ctrl/Cmd+S), view
+- `api.ts` — `withClient(token, f)` derives a typed `HttpApiClient` from `shared/Api.ts`
+- `entry.ts` — boots the runtime; token loaded from localStorage (`blog_token`) as Flags
+- `styles.css` — all styling
 
-**Configuration:**
-- `wrangler.jsonc` - Workers config, KV binding, vars
-- `vite.config.ts` - Vite + React + Cloudflare plugin
+**Storage** — D1 database `writer` (binding `DB`); migrations in `migrations/`.
 
-**Secrets (set via `wrangler secret put`):**
-- `AUTH_TOKEN` - Bearer token for authentication
-- `NETLIFY_BUILD_HOOK` - Webhook URL to trigger builds on save
+**Secrets** (`wrangler secret put`; locally in `.dev.vars`):
+- `AUTH_TOKEN` — bearer token for write endpoints
+- `NETLIFY_BUILD_HOOK` — webhook URL hit by `POST /api/build`

@@ -393,3 +393,10 @@ select option { background: var(--surface); }
   animation: spin 0.6s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* Formerly inline styles */
+body { margin: 0; }
+.login-error { margin-top: 10px; font-size: 12px; color: var(--danger); }
+.list-placeholder { padding: 40px 0; font-size: 12px; }
+.meta-bar-row2 .label-text { flex-shrink: 0; }
+.meta-bar-row2 input { flex: 1; }

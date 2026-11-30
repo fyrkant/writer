@@ -1,19 +1,17 @@
 {
-	"$schema": "https://biomejs.dev/schemas/2.4.8/schema.json",
+	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
 	"linter": {
 		"enabled": true,
 		"rules": {
-			"recommended": true,
-			"correctness": {
-				"useExhaustiveDependencies": "warn",
-				"useHookAtTopLevel": "error"
-			}
+			"preset": "recommended",
+			"suspicious": { "noShadowRestrictedNames": "off" }
 		}
 	},
 	"formatter": {
 		"enabled": false
 	},
+	"assist": { "enabled": false },
 	"files": {
-		"includes": ["src/**", "worker/**"]
+		"includes": ["src/**", "worker/**", "shared/**", "e2e/**"]
 	}
 }

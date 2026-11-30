@@ -84,11 +84,12 @@ test.describe('Sidebar', () => {
   })
 
   test('loading spinner is shown while fetching posts', async ({ page }) => {
+    await setupApiRoutes(page)
+    // Registered last so it overrides the default handler
     await page.route('/api/posts', async route => {
       await new Promise(resolve => setTimeout(resolve, 300))
       await route.fulfill({ status: 200, json: [] })
     })
-    await setupApiRoutes(page)
     await page.goto('/')
     await expect(page.locator('.spinner')).toBeVisible()
     await expect(page.locator('.spinner')).not.toBeVisible({ timeout: 2000 })

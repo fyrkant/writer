@@ -1,0 +1,2 @@
+AUTH_TOKEN=dev-token
+NETLIFY_BUILD_HOOK=

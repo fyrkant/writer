@@ -48,12 +48,12 @@ test.describe('Login', () => {
   })
 
   test('login button is disabled while request is in flight', async ({ page }) => {
-    // Delay auth response to observe the loading state
+    await setupApiRoutes(page)
+    // Delay auth response to observe the loading state (registered last so it wins)
     await page.route('/api/auth', async route => {
       await new Promise(resolve => setTimeout(resolve, 200))
       await route.fulfill({ status: 200, json: { ok: true } })
     })
-    await setupApiRoutes(page)
     await page.goto('/')
     await page.locator('input[type="password"]').fill('test-token')
     await page.locator('button.btn-primary').click()
